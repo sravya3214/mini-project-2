@@ -1,0 +1,60 @@
+const User=require("../models/User");
+const bcrypt=require("bcryptjs");
+const jwt=require("jsonwebtoken");
+
+
+exports.register=async(req,res)=>{
+
+const {name,email,password}=req.body;
+
+
+const exist=await User.findOne({email});
+
+if(exist)
+return res.json({message:"User exists"});
+
+
+const hash=await bcrypt.hash(password,10);
+
+
+await User.create({
+name,
+email,
+password:hash
+});
+
+
+res.json({message:"Register success"});
+
+}
+
+
+
+exports.login=async(req,res)=>{
+
+const {email,password}=req.body;
+
+
+const user=await User.findOne({email});
+
+
+if(!user)
+return res.json({message:"No user"});
+
+
+const match=await bcrypt.compare(password,user.password);
+
+
+if(!match)
+return res.json({message:"Wrong password"});
+
+
+const token=jwt.sign(
+{id:user._id},
+process.env.JWT_SECRET
+);
+
+
+res.json({token});
+
+}
